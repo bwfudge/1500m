@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+
+# Raw source PDFs are not needed for Streamlit Cloud.
+PDF/
+
+# Local generated spreadsheet; the dashboard uses output_long.csv.
+output_long.xlsx
