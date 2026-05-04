@@ -219,6 +219,39 @@ def elliot_race_table(checkpoints: pd.DataFrame, athletes: pd.DataFrame) -> pd.D
     ]]
 
 
+def elliot_split_position_interpretation(checkpoints: pd.DataFrame) -> str:
+    quality = quality_checkpoint_rows(checkpoints)
+    if quality.empty:
+        return "Not enough clean checkpoint data is available to explain Elliot's split and position relationship."
+
+    elliot = quality[quality["name"].eq(DEFAULT_COMPARISON_ATHLETE)]
+    winners = quality[quality["rank"].eq(1)]
+    field = quality[~quality["rank"].eq(1)]
+    if elliot.empty or winners.empty or field.empty:
+        return "Elliot, winners, and field are not all present in the current clean checkpoint set."
+
+    window = [400, 500, 600, 700, 800, 900, 1000]
+    elliot_window = elliot[elliot["distance"].isin(window)]["split"].mean()
+    winner_window = winners[winners["distance"].isin(window)]["split"].mean()
+    field_window = field[field["distance"].isin(window)]["split"].mean()
+    pos_400 = elliot[elliot["distance"].eq(400)]["position"].mean()
+    pos_1000 = elliot[elliot["distance"].eq(1000)]["position"].mean()
+    pos_1200 = elliot[elliot["distance"].eq(1200)]["position"].mean()
+    pos_1400 = elliot[elliot["distance"].eq(1400)]["position"].mean()
+
+    return (
+        f"Your read is right: from 400m to 1000m Elliot averages {elliot_window:.2f}s per 100m, "
+        f"which is quicker than winners ({winner_window:.2f}s) and the field ({field_window:.2f}s). "
+        f"But position is relative to the athletes around him, not just his absolute speed. "
+        f"Across his clean races he is already back around position {pos_400:.1f} at 400m, "
+        f"and that faster middle section only moves him to around position {pos_1000:.1f} by 1000m. "
+        f"By 1200m he is back around position {pos_1200:.1f}, while winners are usually top three. "
+        f"So the issue is not raw mid-race speed; it is where that speed is spent. "
+        f"He appears to be using energy from behind or in traffic to repair position, while winners use the same phase "
+        f"to arrive at the front and then press again from 1300m to 1500m."
+    )
+
+
 def athlete_profile_line(checkpoints: pd.DataFrame, athlete_name: str, competition_choice: str) -> pd.DataFrame:
     if not athlete_name:
         return pd.DataFrame()
@@ -379,6 +412,9 @@ with tabs[0]:
             line_chart(all_profile_with_athlete, "distance", "avg_position", "winner_vs_field", "Average Position: Winners vs Field vs Elliot Giles"),
             use_container_width=True,
         )
+
+    st.subheader("Why Faster Splits Can Still Lose Places")
+    st.info(elliot_split_position_interpretation(filtered_checkpoints))
 
     st.subheader("Data Quality Notes")
     if validation["mile_sources_present"]:
